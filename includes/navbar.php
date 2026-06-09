@@ -12,14 +12,12 @@ $role = $_SESSION['role'] ?? null;
     <a href="index.php">首頁</a>
 
     <?php if ($role === 'member'): ?>
-        <a href="member_dashboard.php">會員首頁</a>
         <a href="member_equipment_list.php">設備清單</a>
         <a href="member_applications.php">我的申請</a>
         <a href="member_borrow_records.php">借用紀錄</a>
         <a href="member_fault_report.php">異常回報</a>
         <a href="logout.php">登出</a>
     <?php elseif ($role === 'manager'): ?>
-        <a href="manager_dashboard.php">管理者首頁</a>
         <a href="manager_category_manage.php">類型管理</a>
         <a href="manager_equipment_manage.php">設備管理</a>
         <a href="manager_application_review.php">申請審核</a>

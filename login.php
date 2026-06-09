@@ -8,15 +8,8 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 if (isset($_SESSION['user_id'], $_SESSION['role'])) {
-    if ($_SESSION['role'] === 'member') {
-        header('Location: member_dashboard.php');
-        exit;
-    }
-
-    if ($_SESSION['role'] === 'manager') {
-        header('Location: manager_dashboard.php');
-        exit;
-    }
+    header('Location: index.php');
+    exit;
 }
 
 $error = '';
@@ -50,12 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['name'] = (string)$user['Name'];
                 $_SESSION['role'] = $member !== false ? 'member' : 'manager';
 
-                if ($_SESSION['role'] === 'member') {
-                    header('Location: member_dashboard.php');
-                    exit;
-                }
-
-                header('Location: manager_dashboard.php');
+                header('Location: index.php');
                 exit;
             }
         }
