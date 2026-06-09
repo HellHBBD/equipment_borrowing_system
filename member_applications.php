@@ -35,7 +35,7 @@ if (in_array($filterStatus, $allowedStatuses, true)) {
     $params[':status'] = $filterStatus;
 }
 
-$sql .= ' ORDER BY ba.Application_ID DESC';
+$sql .= ' ORDER BY ba.Apply_Date DESC, ba.Application_ID DESC';
 
 $stmt         = $pdo->prepare($sql);
 $stmt->execute($params);

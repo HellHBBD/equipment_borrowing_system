@@ -39,7 +39,7 @@ if (in_array($filterStatus, $allowedStatuses, true)) {
     $params[':status'] = $filterStatus;
 }
 
-$sql .= ' ORDER BY br.Borrow_ID DESC';
+$sql .= ' ORDER BY ba.Borrow_Date DESC, br.Borrow_ID DESC';
 
 $stmt   = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -171,7 +171,7 @@ $returnCheckLabel = [
                                 <?php if ($rec['Return_Check_Result']): ?>
                                     <?= $returnCheckLabel[$rec['Return_Check_Result']] ?? htmlspecialchars($rec['Return_Check_Result']) ?>
                                 <?php else: ?>
-                                    <span class="text-muted">—</span>
+                                    <span class="text-muted">尚未檢查</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
