@@ -84,26 +84,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($equipmentId <= 0) {
                     $errors[] = '找不到要修改的設備。';
                 } else {
-                    $stmt = $pdo->prepare('
-                        UPDATE Equipment
-                        SET EquipmentCategory_ID = :category_id,
-                            Equipment_Name = :equipment_name,
-                            Specification = :specification,
-                            Location = :location,
-                            Borrow_rule = :borrow_rule,
-                            Available_Status = :available_status
-                        WHERE Equipment_ID = :equipment_id
+                    $stmtActiveBorrow = $pdo->prepare('
+                        SELECT COUNT(*)
+                        FROM BorrowRecord br
+                        JOIN BorrowApplication ba
+                            ON br.Application_ID = ba.Application_ID
+                        WHERE ba.Equipment_ID = :equipment_id
+                          AND br.Actual_Return_Date IS NULL
                     ');
-                    $stmt->execute([
-                        ':category_id' => $categoryId,
-                        ':equipment_name' => $equipmentName,
-                        ':specification' => $specification,
-                        ':location' => $location,
-                        ':borrow_rule' => $borrowRule,
-                        ':available_status' => $availableStatus,
-                        ':equipment_id' => $equipmentId,
-                    ]);
-                    $success = '修改設備成功。';
+                    $stmtActiveBorrow->execute([':equipment_id' => $equipmentId]);
+                    $hasActiveBorrow = (int)$stmtActiveBorrow->fetchColumn() > 0;
+
+                    if ($hasActiveBorrow && $availableStatus === 'Available') {
+                        $errors[] = '此設備仍有未歸還借用紀錄，不能手動改為 Available。';
+                    } else {
+                        $stmt = $pdo->prepare('
+                            UPDATE Equipment
+                            SET EquipmentCategory_ID = :category_id,
+                                Equipment_Name = :equipment_name,
+                                Specification = :specification,
+                                Location = :location,
+                                Borrow_rule = :borrow_rule,
+                                Available_Status = :available_status
+                            WHERE Equipment_ID = :equipment_id
+                        ');
+                        $stmt->execute([
+                            ':category_id' => $categoryId,
+                            ':equipment_name' => $equipmentName,
+                            ':specification' => $specification,
+                            ':location' => $location,
+                            ':borrow_rule' => $borrowRule,
+                            ':available_status' => $availableStatus,
+                            ':equipment_id' => $equipmentId,
+                        ]);
+                        $success = '修改設備成功。';
+                    }
                 }
             } else {
                 $errors[] = '不支援的操作。';

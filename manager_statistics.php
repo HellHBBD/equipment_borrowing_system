@@ -165,13 +165,14 @@ $overdueRows = $stmtOverdue->fetchAll(PDO::FETCH_ASSOC);
 $stmtApprovedMonthly = $pdo->query("
     SELECT mg.Manager_ID,
            u.Name AS Manager_Name,
+           mg.Role,
            COUNT(*) AS Approved_Count
     FROM BorrowApplication ba
     JOIN Manager mg ON ba.Manager_ID = mg.Manager_ID
     JOIN `User` u ON mg.Manager_ID = u.User_ID
     WHERE ba.Apply_Status = 'Approved'
       AND ba.Apply_Date >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)
-    GROUP BY mg.Manager_ID, u.Name
+    GROUP BY mg.Manager_ID, u.Name, mg.Role
     ORDER BY Approved_Count DESC, mg.Manager_ID ASC
 ");
 $approvedMonthlyRows = $stmtApprovedMonthly->fetchAll(PDO::FETCH_ASSOC);
@@ -180,6 +181,7 @@ $stmtNeverBorrowed = $pdo->query("
     SELECT e.Equipment_ID,
            e.Equipment_Name,
            ec.Category_Name,
+           e.Specification,
            e.Location,
            e.Available_Status
     FROM Equipment e
@@ -432,6 +434,7 @@ require_once __DIR__ . '/includes/header.php';
                             <tr>
                                 <th>Manager_ID</th>
                                 <th>管理者</th>
+                                <th>Role</th>
                                 <th>Approved_Count</th>
                             </tr>
                         </thead>
@@ -440,6 +443,7 @@ require_once __DIR__ . '/includes/header.php';
                                 <tr>
                                     <td><?= (int)$row['Manager_ID'] ?></td>
                                     <td><?= h($row['Manager_Name']) ?></td>
+                                    <td><?= h($row['Role']) ?></td>
                                     <td><?= (int)$row['Approved_Count'] ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -463,6 +467,7 @@ require_once __DIR__ . '/includes/header.php';
                                 <th>Equipment_ID</th>
                                 <th>設備</th>
                                 <th>類型</th>
+                                <th>規格</th>
                                 <th>位置</th>
                                 <th>狀態</th>
                             </tr>
@@ -473,6 +478,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= (int)$row['Equipment_ID'] ?></td>
                                     <td><?= h($row['Equipment_Name']) ?></td>
                                     <td><?= h($row['Category_Name']) ?></td>
+                                    <td><?= h($row['Specification']) ?></td>
                                     <td><?= h($row['Location']) ?></td>
                                     <td><?= h($row['Available_Status']) ?></td>
                                 </tr>

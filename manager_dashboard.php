@@ -30,7 +30,7 @@ $stats = [
         FROM BorrowRecord br
         JOIN BorrowApplication ba ON br.Application_ID = ba.Application_ID
         WHERE br.Actual_Return_Date IS NULL
-          AND ba.Apply_Status = 'Approved'
+          AND ba.Due_Date >= CURDATE()
     "),
     'overdue_not_returned' => countValue($pdo, "
         SELECT COUNT(*)
@@ -42,12 +42,16 @@ $stats = [
     'open_fault_reports' => countValue($pdo, "
         SELECT COUNT(*)
         FROM FaultReport
-        WHERE Fault_Status = 'Open'
+        WHERE Fault_Status IN ('Open', 'Processing')
     "),
-    'maintenance_equipment' => countValue($pdo, "
+    'maintenance_records' => countValue($pdo, "
+        SELECT COUNT(*)
+        FROM MaintenanceRecord
+    "),
+    'available_equipment' => countValue($pdo, "
         SELECT COUNT(*)
         FROM Equipment
-        WHERE Available_Status = 'Maintenance'
+        WHERE Available_Status = 'Available'
     "),
 ];
 
@@ -99,7 +103,7 @@ $stmtFaults = $pdo->query("
     JOIN Member m ON fr.Member_ID = m.Member_ID
     JOIN `User` u ON m.Member_ID = u.User_ID
     JOIN Equipment e ON fr.Equipment_ID = e.Equipment_ID
-    WHERE fr.Fault_Status = 'Open'
+    WHERE fr.Fault_Status IN ('Open', 'Processing')
     ORDER BY fr.Report_Date ASC, fr.Report_ID ASC
 ");
 $openFaults = $stmtFaults->fetchAll(PDO::FETCH_ASSOC);
@@ -146,8 +150,16 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-6 col-lg">
             <div class="card text-center border-info h-100">
                 <div class="card-body">
-                    <div class="fs-2 fw-bold text-info"><?= $stats['maintenance_equipment'] ?></div>
-                    <div class="text-muted">維修中設備數量</div>
+                    <div class="fs-2 fw-bold text-info"><?= $stats['maintenance_records'] ?></div>
+                    <div class="text-muted">維修紀錄數量</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card text-center border-success h-100">
+                <div class="card-body">
+                    <div class="fs-2 fw-bold text-success"><?= $stats['available_equipment'] ?></div>
+                    <div class="text-muted">可借設備數量</div>
                 </div>
             </div>
         </div>

@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             JOIN Equipment e ON ba.Equipment_ID = e.Equipment_ID
             WHERE br.Borrow_ID = :borrow_id
               AND ba.Member_ID = :member_id
+              AND br.Actual_Return_Date IS NULL
             LIMIT 1
         ');
         $stmtBorrow->execute([
@@ -91,6 +92,7 @@ $stmtBorrowOptions = $pdo->prepare("
     JOIN Equipment e ON ba.Equipment_ID = e.Equipment_ID
     JOIN EquipmentCategory ec ON e.EquipmentCategory_ID = ec.EquipmentCategory_ID
     WHERE ba.Member_ID = :member_id
+      AND br.Actual_Return_Date IS NULL
     ORDER BY br.Actual_Return_Date IS NULL DESC,
              br.Borrow_ID DESC
 ");

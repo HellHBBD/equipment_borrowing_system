@@ -14,7 +14,8 @@ if (!function_exists('h')) {
 
 $managerId = (int)$_SESSION['user_id'];
 $errors = [];
-$success = '';
+$success = (string)($_SESSION['maintenance_success'] ?? '');
+unset($_SESSION['maintenance_success']);
 $allowedFaultStatuses = ['Open', 'Processing', 'Resolved'];
 $allowedEquipmentStatuses = ['Available', 'Borrowed', 'Maintenance', 'Disabled', 'Lost'];
 $equipmentStatusLabel = [
@@ -73,43 +74,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = '此故障回報已結案，不能再建立維修紀錄。';
                 $pdo->rollBack();
             } else {
-                $stmtInsert = $pdo->prepare('
-                    INSERT INTO MaintenanceRecord
-                        (Equipment_ID, Manager_ID, Report_ID, Maintenance_Date, Consumables, Result)
-                    VALUES
-                        (:equipment_id, :manager_id, :report_id, :maintenance_date, :consumables, :result)
+                $stmtActiveBorrow = $pdo->prepare('
+                    SELECT COUNT(*)
+                    FROM BorrowRecord br
+                    JOIN BorrowApplication ba
+                        ON br.Application_ID = ba.Application_ID
+                    WHERE ba.Equipment_ID = :equipment_id
+                      AND br.Actual_Return_Date IS NULL
                 ');
-                $stmtInsert->execute([
-                    ':equipment_id' => (int)$report['Equipment_ID'],
-                    ':manager_id' => $managerId,
-                    ':report_id' => $reportId,
-                    ':maintenance_date' => $maintenanceDate,
-                    ':consumables' => $consumables === '' ? null : $consumables,
-                    ':result' => $result,
-                ]);
+                $stmtActiveBorrow->execute([':equipment_id' => (int)$report['Equipment_ID']]);
+                $hasActiveBorrow = (int)$stmtActiveBorrow->fetchColumn() > 0;
 
-                $stmtFault = $pdo->prepare('
-                    UPDATE FaultReport
-                    SET Fault_Status = :fault_status
-                    WHERE Report_ID = :report_id
-                ');
-                $stmtFault->execute([
-                    ':fault_status' => $faultStatus,
-                    ':report_id' => $reportId,
-                ]);
+                if ($hasActiveBorrow && $equipmentStatus === 'Available') {
+                    $errors[] = '此設備仍有未歸還借用紀錄，不能直接更新為 Available。';
+                    $pdo->rollBack();
+                } else {
+                    $stmtInsert = $pdo->prepare('
+                        INSERT INTO MaintenanceRecord
+                            (Equipment_ID, Manager_ID, Report_ID, Maintenance_Date, Consumables, Result)
+                        VALUES
+                            (:equipment_id, :manager_id, :report_id, :maintenance_date, :consumables, :result)
+                    ');
+                    $stmtInsert->execute([
+                        ':equipment_id' => (int)$report['Equipment_ID'],
+                        ':manager_id' => $managerId,
+                        ':report_id' => $reportId,
+                        ':maintenance_date' => $maintenanceDate,
+                        ':consumables' => $consumables === '' ? null : $consumables,
+                        ':result' => $result,
+                    ]);
 
-                $stmtEquipment = $pdo->prepare('
-                    UPDATE Equipment
-                    SET Available_Status = :equipment_status
-                    WHERE Equipment_ID = :equipment_id
-                ');
-                $stmtEquipment->execute([
-                    ':equipment_status' => $equipmentStatus,
-                    ':equipment_id' => (int)$report['Equipment_ID'],
-                ]);
+                    $stmtFault = $pdo->prepare('
+                        UPDATE FaultReport
+                        SET Fault_Status = :fault_status
+                        WHERE Report_ID = :report_id
+                    ');
+                    $stmtFault->execute([
+                        ':fault_status' => $faultStatus,
+                        ':report_id' => $reportId,
+                    ]);
 
-                $pdo->commit();
-                $success = '已新增維修紀錄，並更新故障回報與設備狀態。';
+                    $stmtEquipment = $pdo->prepare('
+                        UPDATE Equipment
+                        SET Available_Status = :equipment_status
+                        WHERE Equipment_ID = :equipment_id
+                    ');
+                    $stmtEquipment->execute([
+                        ':equipment_status' => $equipmentStatus,
+                        ':equipment_id' => (int)$report['Equipment_ID'],
+                    ]);
+
+                    $pdo->commit();
+                    $_SESSION['maintenance_success'] = '已新增維修紀錄，並更新故障回報與設備狀態。';
+                    header('Location: manager_maintenance_manage.php');
+                    exit;
+                }
             }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
