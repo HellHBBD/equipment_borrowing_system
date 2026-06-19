@@ -15,6 +15,16 @@ if (!function_exists('h')) {
 $memberId = (int)$_SESSION['user_id'];
 $errors = [];
 $success = '';
+$borrowStatusLabel = [
+    'Borrowed' => '借用中',
+    'Returned' => '已歸還',
+    'Overdue' => '逾期',
+];
+$faultStatusLabel = [
+    'Open' => '未處理',
+    'Processing' => '處理中',
+    'Resolved' => '已解決',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $borrowId = (int)($_POST['borrow_id'] ?? 0);
@@ -64,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':description' => $description,
                     ':fault_status' => 'Open',
                 ]);
-                $success = '異常回報已送出，狀態為 Open。';
+                $success = '異常回報已送出，狀態為未處理。';
                 $_POST = [];
             } catch (PDOException $e) {
                 $errors[] = '新增異常回報失敗：' . $e->getMessage();
@@ -148,7 +158,7 @@ require_once __DIR__ . '/includes/header.php';
                             <?php foreach ($borrowOptions as $option): ?>
                                 <option value="<?= (int)$option['Borrow_ID'] ?>"
                                     <?= (int)($_POST['borrow_id'] ?? 0) === (int)$option['Borrow_ID'] ? 'selected' : '' ?>>
-                                    Borrow_ID #<?= (int)$option['Borrow_ID'] ?>｜<?= h($option['Equipment_Name']) ?>｜<?= h($option['Category_Name']) ?>｜<?= h($option['Borrow_Date']) ?> ~ <?= h($option['Due_Date']) ?>｜<?= h($option['Display_Status']) ?>
+                                    Borrow_ID #<?= (int)$option['Borrow_ID'] ?>｜<?= h($option['Equipment_Name']) ?>｜<?= h($option['Category_Name']) ?>｜<?= h($option['Borrow_Date']) ?> ~ <?= h($option['Due_Date']) ?>｜<?= h($borrowStatusLabel[$option['Display_Status']] ?? $option['Display_Status']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -168,7 +178,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card">
-        <div class="card-header fw-bold">我的異常回報紀錄</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">我的異常回報紀錄</h2></div>
         <div class="card-body">
             <?php if (empty($reports)): ?>
                 <div class="alert alert-info mb-0">目前沒有異常回報紀錄。</div>
@@ -177,8 +187,8 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Report_ID</th>
-                                <th>Borrow_ID</th>
+                                <th>異常回報編號</th>
+                                <th>借用紀錄編號</th>
                                 <th>設備</th>
                                 <th>回報日期</th>
                                 <th>描述</th>
@@ -193,7 +203,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($report['Equipment_Name']) ?></td>
                                     <td><?= h($report['Report_Date']) ?></td>
                                     <td><?= nl2br(h($report['Description'])) ?></td>
-                                    <td><?= h($report['Fault_Status']) ?></td>
+                                    <td><?= h($faultStatusLabel[$report['Fault_Status']] ?? $report['Fault_Status']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

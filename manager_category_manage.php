@@ -137,7 +137,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card">
-        <div class="card-header fw-bold">類型列表</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">類型列表</h2></div>
         <div class="card-body">
             <?php if (empty($categories)): ?>
                 <div class="alert alert-info mb-0">目前尚無設備類型。</div>
@@ -146,7 +146,7 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>ID</th>
+                                <th>類型編號</th>
                                 <th>類型名稱</th>
                                 <th>設備數量</th>
                                 <th>操作</th>
@@ -171,10 +171,6 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             <?php endif; ?>
         </div>
-    </div>
-
-    <div class="alert alert-secondary mt-3 mb-0">
-        提醒：此頁面不提供刪除功能，避免因外鍵限制造成刪除錯誤。
     </div>
 </div>
 

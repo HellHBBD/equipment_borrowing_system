@@ -17,6 +17,13 @@ $categories = [];
 $equipments = [];
 $search = trim((string)($_GET['search'] ?? ''));
 $category = (int)($_GET['category'] ?? 0);
+$equipmentStatusLabel = [
+    'Available' => '可借用',
+    'Borrowed' => '借用中',
+    'Maintenance' => '維修中',
+    'Disabled' => '停用',
+    'Lost' => '遺失',
+];
 
 if ($role === 'member') {
     $memberId = (int)$_SESSION['user_id'];
@@ -204,6 +211,7 @@ require_once __DIR__ . '/includes/header.php';
     <h1>會員首頁</h1>
     <p>歡迎，<?= e((string)($_SESSION['name'] ?? '會員')) ?>。</p>
 
+    <h2>借用狀態總覽</h2>
     <table>
         <thead>
             <tr>
@@ -240,6 +248,7 @@ require_once __DIR__ . '/includes/header.php';
 <?php elseif ($role === 'manager'): ?>
     <h1>管理者首頁</h1>
 
+    <h2>管理統計總覽</h2>
     <table>
         <thead>
             <tr>
@@ -285,7 +294,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php else: ?>
         <table>
             <thead>
-                <tr><th>Borrow_ID</th><th>會員</th><th>設備</th><th>到期日</th><th>逾期天數</th></tr>
+                <tr><th>借用紀錄編號</th><th>會員</th><th>設備</th><th>到期日</th><th>逾期天數</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($overdueRecords as $row): ?>
@@ -307,7 +316,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php else: ?>
         <table>
             <thead>
-                <tr><th>Report_ID</th><th>回報會員</th><th>設備</th><th>回報日期</th><th>描述</th></tr>
+                <tr><th>異常回報編號</th><th>回報會員</th><th>設備</th><th>回報日期</th><th>描述</th></tr>
             </thead>
             <tbody>
                 <?php foreach ($openFaults as $row): ?>
@@ -356,6 +365,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php if (empty($equipments)): ?>
         <p>目前沒有符合條件的設備。</p>
     <?php else: ?>
+        <h2>設備清單</h2>
         <table>
             <thead>
                 <tr>
@@ -376,7 +386,7 @@ require_once __DIR__ . '/includes/header.php';
                         <td><?= e($equipment['Specification']) ?></td>
                         <td><?= e($equipment['Location']) ?></td>
                         <td><?= e($equipment['Borrow_rule']) ?></td>
-                        <td><?= e($equipment['Available_Status']) ?></td>
+                        <td><?= e($equipmentStatusLabel[$equipment['Available_Status']] ?? $equipment['Available_Status']) ?></td>
                         <td>
                             <?php if ($equipment['Available_Status'] === 'Available'): ?>
                                 <a href="login.php">登入後申請</a>

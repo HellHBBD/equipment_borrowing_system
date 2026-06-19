@@ -57,6 +57,7 @@ require_once __DIR__ . '/includes/header.php';
 <h1>會員首頁</h1>
 <p>歡迎，<?= e((string)($_SESSION['name'] ?? '會員')) ?>。</p>
 
+<h2>借用狀態總覽</h2>
 <table>
     <thead>
         <tr>

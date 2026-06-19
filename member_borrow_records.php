@@ -135,6 +135,7 @@ $returnCheckLabel = [
     <?php if (empty($records)): ?>
         <div class="alert alert-info">目前沒有符合條件的借用紀錄。</div>
     <?php else: ?>
+        <h2 class="h4 mb-3">借用紀錄列表</h2>
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle">
                 <thead class="table-dark">

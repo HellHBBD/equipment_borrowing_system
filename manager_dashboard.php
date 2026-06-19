@@ -182,7 +182,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="card h-100">
-                <div class="card-header bg-warning fw-bold">最近待審核申請</div>
+                <div class="card-header bg-warning fw-bold"><h2 class="h5 mb-0">最近待審核申請</h2></div>
                 <div class="card-body">
                     <?php if (empty($pendingApplications)): ?>
                         <div class="alert alert-success mb-0">目前沒有待審核申請。</div>
@@ -219,7 +219,7 @@ require_once __DIR__ . '/includes/header.php';
 
         <div class="col-lg-6">
             <div class="card h-100">
-                <div class="card-header bg-danger text-white fw-bold">逾期未歸還</div>
+                <div class="card-header bg-danger text-white fw-bold"><h2 class="h5 mb-0">逾期未歸還</h2></div>
                 <div class="card-body">
                     <?php if (empty($overdueRecords)): ?>
                         <div class="alert alert-success mb-0">目前沒有逾期未歸還紀錄。</div>
@@ -228,7 +228,7 @@ require_once __DIR__ . '/includes/header.php';
                             <table class="table table-sm table-bordered align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Borrow_ID</th>
+                                        <th>借用紀錄編號</th>
                                         <th>會員</th>
                                         <th>設備</th>
                                         <th>到期日</th>
@@ -256,7 +256,7 @@ require_once __DIR__ . '/includes/header.php';
 
         <div class="col-12">
             <div class="card">
-                <div class="card-header bg-secondary text-white fw-bold">未處理故障回報</div>
+                <div class="card-header bg-secondary text-white fw-bold"><h2 class="h5 mb-0">未處理故障回報</h2></div>
                 <div class="card-body">
                     <?php if (empty($openFaults)): ?>
                         <div class="alert alert-success mb-0">目前沒有未處理故障回報。</div>
@@ -265,7 +265,7 @@ require_once __DIR__ . '/includes/header.php';
                             <table class="table table-sm table-bordered align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Report_ID</th>
+                                        <th>異常回報編號</th>
                                         <th>回報會員</th>
                                         <th>設備</th>
                                         <th>回報日期</th>

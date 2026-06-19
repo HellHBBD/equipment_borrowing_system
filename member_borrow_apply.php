@@ -10,6 +10,13 @@ $memberId    = (int)$_SESSION['user_id'];
 $equipmentId = (int)($_GET['equipment_id'] ?? $_POST['equipment_id'] ?? 0);
 $errors      = [];
 $success     = false;
+$statusLabel = [
+    'Available' => '可借用',
+    'Borrowed' => '借用中',
+    'Maintenance' => '維修中',
+    'Disabled' => '停用',
+    'Lost' => '遺失',
+];
 
 // 驗證設備存在且狀態為 Available
 $stmtEq = $pdo->prepare(
@@ -26,7 +33,7 @@ $equipment = $stmtEq->fetch(PDO::FETCH_ASSOC);
 if (!$equipment) {
     $errors[] = '設備不存在，請返回設備清單重新選擇。';
 } elseif ($equipment['Available_Status'] !== 'Available') {
-    $errors[] = '此設備目前狀態為「' . htmlspecialchars($equipment['Available_Status']) . '」，無法申請借用。';
+    $errors[] = '此設備目前狀態為「' . htmlspecialchars($statusLabel[$equipment['Available_Status']] ?? $equipment['Available_Status']) . '」，無法申請借用。';
 }
 
 // 取得任一 Manager 作為預設審核者（實際專案可改為下拉選擇）

@@ -16,6 +16,18 @@ $managerId = (int)$_SESSION['user_id'];
 $errors = [];
 $success = (string)($_SESSION['application_review_success'] ?? '');
 unset($_SESSION['application_review_success']);
+$applyStatusLabel = [
+    'Pending' => '審核中',
+    'Approved' => '已核准',
+    'Rejected' => '已拒絕',
+];
+$equipmentStatusLabel = [
+    'Available' => '可借用',
+    'Borrowed' => '借用中',
+    'Maintenance' => '維修中',
+    'Disabled' => '停用',
+    'Lost' => '遺失',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $applicationId = (int)($_POST['application_id'] ?? 0);
@@ -54,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($application['Apply_Status'] !== 'Pending') {
                 $errors[] = '此申請已審核完成，不能重複操作。';
             } elseif ($decision === 'approve' && $application['Available_Status'] !== 'Available') {
-                $errors[] = '設備目前狀態為「' . $application['Available_Status'] . '」，不可核准借用。';
+                $errors[] = '設備目前狀態為「' . ($equipmentStatusLabel[$application['Available_Status']] ?? $application['Available_Status']) . '」，不可核准借用。';
             }
 
             if (!empty($errors)) {
@@ -111,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $_SESSION['application_review_success'] = '已核准申請 #' . $applicationId . '，並已建立 BorrowRecord、將設備狀態改為 Borrowed。';
+                $_SESSION['application_review_success'] = '已核准申請 #' . $applicationId . '，並已建立借用紀錄、將設備狀態改為借用中。';
                 header('Location: manager_application_review.php');
                 exit;
             }
@@ -165,13 +177,10 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="alert alert-info">
-        本頁只顯示 <strong>Pending</strong> 申請。核准時會立即建立 <strong>BorrowRecord</strong>，並將設備狀態改為 <strong>Borrowed</strong>。
-    </div>
-
     <?php if (empty($applications)): ?>
         <div class="alert alert-success">目前沒有待審核申請。</div>
     <?php else: ?>
+        <h2 class="h4 mb-3">待審核申請列表</h2>
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle">
                 <thead class="table-dark">
@@ -200,8 +209,8 @@ require_once __DIR__ . '/includes/header.php';
                             <td><?= h($app['Borrow_Date']) ?></td>
                             <td><?= h($app['Due_Date']) ?></td>
                             <td><?= nl2br(h($app['Purpose'])) ?></td>
-                            <td><span class="badge bg-warning text-dark">Pending</span></td>
-                            <td><?= h($app['Available_Status']) ?></td>
+                            <td><span class="badge bg-warning text-dark"><?= h($applyStatusLabel[$app['Apply_Status']] ?? $app['Apply_Status']) ?></span></td>
+                            <td><?= h($equipmentStatusLabel[$app['Available_Status']] ?? $app['Available_Status']) ?></td>
                             <td>
                                 <div class="d-flex gap-2 flex-wrap">
                                     <form method="post" onsubmit="return confirm('確定要核准這筆申請嗎？');">
@@ -219,7 +228,7 @@ require_once __DIR__ . '/includes/header.php';
                                     </form>
                                 </div>
                                 <?php if ($app['Available_Status'] !== 'Available'): ?>
-                                    <div class="small text-danger mt-1">設備非 Available，不能核准。</div>
+                                    <div class="small text-danger mt-1">設備非可借用，不能核准。</div>
                                 <?php endif; ?>
                             </td>
                         </tr>

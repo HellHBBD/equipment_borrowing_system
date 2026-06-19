@@ -25,6 +25,11 @@ $equipmentStatusLabel = [
     'Disabled' => '停用',
     'Lost' => '遺失',
 ];
+$faultStatusLabel = [
+    'Open' => '未處理',
+    'Processing' => '處理中',
+    'Resolved' => '已解決',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $reportId = (int)($_POST['report_id'] ?? 0);
@@ -215,7 +220,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">所有 FaultReport</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">所有異常回報</h2></div>
         <div class="card-body">
             <?php if (empty($allFaultReports)): ?>
                 <div class="alert alert-info mb-0">目前沒有故障回報。</div>
@@ -224,12 +229,12 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Report_ID</th>
+                                <th>異常回報編號</th>
                                 <th>回報會員</th>
                                 <th>設備名稱</th>
-                                <th>Report_Date</th>
-                                <th>Description</th>
-                                <th>Fault_Status</th>
+                                <th>回報日期</th>
+                                <th>異常描述</th>
+                                <th>處理狀態</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -240,7 +245,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($report['Equipment_Name']) ?></td>
                                     <td><?= h($report['Report_Date']) ?></td>
                                     <td><?= nl2br(h($report['Description'])) ?></td>
-                                    <td><?= h($report['Fault_Status']) ?></td>
+                                    <td><?= h($faultStatusLabel[$report['Fault_Status']] ?? $report['Fault_Status']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -251,7 +256,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">Open / Processing 故障回報</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">待處理故障回報</h2></div>
         <div class="card-body">
             <?php if (empty($openReports)): ?>
                 <div class="alert alert-success mb-0">目前沒有尚未處理的故障回報。</div>
@@ -260,10 +265,10 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Report_ID</th>
+                                <th>異常回報編號</th>
                                 <th>會員</th>
                                 <th>設備</th>
-                                <th>Borrow_ID</th>
+                                <th>借用紀錄編號</th>
                                 <th>回報日期</th>
                                 <th>描述</th>
                                 <th>目前狀態</th>
@@ -280,8 +285,8 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($report['Report_Date']) ?></td>
                                     <td><?= nl2br(h($report['Description'])) ?></td>
                                     <td>
-                                        <span class="badge bg-warning text-dark"><?= h($report['Fault_Status']) ?></span><br>
-                                        <small class="text-muted">設備：<?= h($report['Available_Status']) ?></small>
+                                        <span class="badge bg-warning text-dark"><?= h($faultStatusLabel[$report['Fault_Status']] ?? $report['Fault_Status']) ?></span><br>
+                                        <small class="text-muted">設備：<?= h($equipmentStatusLabel[$report['Available_Status']] ?? $report['Available_Status']) ?></small>
                                     </td>
                                     <td>
                                         <form method="post" class="row g-2">
@@ -301,7 +306,7 @@ require_once __DIR__ . '/includes/header.php';
                                                         $defaultFault = $report['Fault_Status'] === 'Open' ? 'Processing' : $report['Fault_Status'];
                                                         ?>
                                                         <option value="<?= h($status) ?>" <?= $defaultFault === $status ? 'selected' : '' ?>>
-                                                            <?= h($status) ?>
+                                                            <?= h($faultStatusLabel[$status] ?? $status) ?>
                                                         </option>
                                                     <?php endforeach; ?>
                                                 </select>
@@ -313,7 +318,7 @@ require_once __DIR__ . '/includes/header.php';
                                                     <?php foreach ($allowedEquipmentStatuses as $status): ?>
                                                         <?php $defaultEquipment = $report['Fault_Status'] === 'Open' ? 'Maintenance' : $report['Available_Status']; ?>
                                                         <option value="<?= h($status) ?>" <?= $defaultEquipment === $status ? 'selected' : '' ?>>
-                                                            <?= h($equipmentStatusLabel[$status]) ?>（<?= h($status) ?>）
+                                                            <?= h($equipmentStatusLabel[$status]) ?>
                                                         </option>
                                                     <?php endforeach; ?>
                                                 </select>
@@ -345,7 +350,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card">
-        <div class="card-header fw-bold">所有 MaintenanceRecord</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">所有維修紀錄</h2></div>
         <div class="card-body">
             <?php if (empty($maintenanceRecords)): ?>
                 <div class="alert alert-info mb-0">目前沒有維修紀錄。</div>
@@ -354,13 +359,13 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Maintenance_ID</th>
-                                <th>Report_ID</th>
+                                <th>維修紀錄編號</th>
+                                <th>異常回報編號</th>
                                 <th>設備名稱</th>
                                 <th>管理者姓名</th>
-                                <th>Maintenance_Date</th>
-                                <th>Consumables</th>
-                                <th>Result</th>
+                                <th>維修日期</th>
+                                <th>耗材</th>
+                                <th>維修結果</th>
                                 <th>故障狀態</th>
                             </tr>
                         </thead>
@@ -374,7 +379,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($record['Maintenance_Date']) ?></td>
                                     <td><?= $record['Consumables'] === null || $record['Consumables'] === '' ? '無' : h($record['Consumables']) ?></td>
                                     <td><?= nl2br(h($record['Result'])) ?></td>
-                                    <td><?= h($record['Fault_Status'] ?? '—') ?></td>
+                                    <td><?= h($faultStatusLabel[$record['Fault_Status'] ?? ''] ?? ($record['Fault_Status'] ?? '—')) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

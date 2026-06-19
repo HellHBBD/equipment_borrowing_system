@@ -26,6 +26,13 @@ $borrowStatusLabel = [
     'Returned' => '已歸還',
     'Overdue' => '逾期',
 ];
+$equipmentStatusLabel = [
+    'Available' => '可借用',
+    'Borrowed' => '借用中',
+    'Maintenance' => '維修中',
+    'Disabled' => '停用',
+    'Lost' => '遺失',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $borrowId = (int)($_POST['borrow_id'] ?? 0);
@@ -98,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $_SESSION['borrow_manage_success'] = '已完成 Borrow_ID #' . $borrowId . ' 歸還；設備狀態已更新為 ' . $equipmentStatus . '。';
+                $_SESSION['borrow_manage_success'] = '已完成 Borrow_ID #' . $borrowId . ' 歸還；設備狀態已更新為' . ($equipmentStatusLabel[$equipmentStatus] ?? $equipmentStatus) . '。';
                 header('Location: manager_borrow_manage.php');
                 exit;
             }
@@ -207,13 +214,8 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     <?php endif; ?>
 
-    <div class="alert alert-info">
-        逾期判斷條件：<code>ba.Due_Date &lt; CURDATE() AND br.Actual_Return_Date IS NULL</code>。
-        本頁不一定修改 Record_Status 為 Overdue，但會在畫面上即時顯示逾期。
-    </div>
-
     <div class="card mb-4">
-        <div class="card-header fw-bold">所有 BorrowRecord</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">所有借用紀錄</h2></div>
         <div class="card-body">
             <?php if (empty($allRecords)): ?>
                 <div class="alert alert-info mb-0">目前沒有借用紀錄。</div>
@@ -222,14 +224,14 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Borrow_ID</th>
+                                <th>借用紀錄編號</th>
                                 <th>會員姓名</th>
                                 <th>設備名稱</th>
-                                <th>Borrow_Date</th>
-                                <th>Due_Date</th>
-                                <th>Actual_Return_Date</th>
+                                <th>借用日期</th>
+                                <th>預定歸還日</th>
+                                <th>實際歸還日</th>
                                 <th>借用狀態</th>
-                                <th>Return_Check_Result</th>
+                                <th>歸還檢查結果</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -253,7 +255,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">借用中 / 逾期未歸還紀錄</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">借用中 / 逾期未歸還紀錄</h2></div>
         <div class="card-body">
             <?php if (empty($activeRecords)): ?>
                 <div class="alert alert-success mb-0">目前沒有借用中或逾期未歸還紀錄。</div>
@@ -262,7 +264,7 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Borrow_ID</th>
+                                <th>借用紀錄編號</th>
                                 <th>申請編號</th>
                                 <th>會員</th>
                                 <th>設備</th>
@@ -297,7 +299,7 @@ require_once __DIR__ . '/includes/header.php';
                                             <select name="return_check_result" class="form-select form-select-sm" required>
                                                 <option value="">歸還檢查結果</option>
                                                 <?php foreach ($allowedReturnResults as $result): ?>
-                                                    <option value="<?= h($result) ?>"><?= h($returnLabel[$result]) ?>（<?= h($result) ?>）</option>
+                                                    <option value="<?= h($result) ?>"><?= h($returnLabel[$result]) ?></option>
                                                 <?php endforeach; ?>
                                             </select>
                                             <button type="submit" class="btn btn-sm btn-success">歸還</button>
@@ -313,7 +315,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card">
-        <div class="card-header fw-bold">最近已歸還紀錄</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">最近已歸還紀錄</h2></div>
         <div class="card-body">
             <?php if (empty($returnedRecords)): ?>
                 <div class="alert alert-info mb-0">目前沒有已歸還紀錄。</div>
@@ -322,7 +324,7 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Borrow_ID</th>
+                                <th>借用紀錄編號</th>
                                 <th>會員</th>
                                 <th>設備</th>
                                 <th>借用日</th>

@@ -17,6 +17,18 @@ $borrowStatusLabel = [
     'Returned' => '已歸還',
     'Overdue' => '逾期',
 ];
+$equipmentStatusLabel = [
+    'Available' => '可借用',
+    'Borrowed' => '借用中',
+    'Maintenance' => '維修中',
+    'Disabled' => '停用',
+    'Lost' => '遺失',
+];
+$faultStatusLabel = [
+    'Open' => '未處理',
+    'Processing' => '處理中',
+    'Resolved' => '已解決',
+];
 
 $errors = [];
 $selectedEquipmentId = (int)($_GET['equipment_id'] ?? 0);
@@ -294,7 +306,7 @@ require_once __DIR__ . '/includes/header.php';
     <?php endif; ?>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 1：查詢某設備之使用與維護歷程</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 1：查詢某設備之使用與維護歷程</h2></div>
         <div class="card-body">
             <form method="get" class="row g-2 align-items-end mb-3">
                 <div class="col-md-8">
@@ -321,7 +333,7 @@ require_once __DIR__ . '/includes/header.php';
                     Equipment_ID：<strong><?= (int)$selectedEquipment['Equipment_ID'] ?></strong>，
                     設備名稱：<strong><?= h($selectedEquipment['Equipment_Name']) ?></strong>，
                     類型：<?= h($selectedEquipment['Category_Name']) ?>，
-                    目前狀態：<?= h($selectedEquipment['Available_Status']) ?>，
+                    目前狀態：<?= h($equipmentStatusLabel[$selectedEquipment['Available_Status']] ?? $selectedEquipment['Available_Status']) ?>，
                     借用次數：<strong><?= $equipmentBorrowCount ?></strong>
                 </div>
 
@@ -334,14 +346,14 @@ require_once __DIR__ . '/includes/header.php';
                                 <tr>
                                     <th>歷程類型</th>
                                     <th>借用人 / 回報會員</th>
-                                    <th>Borrow_ID</th>
-                                    <th>Borrow_Date</th>
-                                    <th>Due_Date</th>
-                                    <th>Actual_Return_Date</th>
-                                    <th>Fault_Status</th>
-                                    <th>故障回報 Description</th>
-                                    <th>Maintenance_Date</th>
-                                    <th>MaintenanceRecord.Result</th>
+                                    <th>借用紀錄編號</th>
+                                    <th>借用日期</th>
+                                    <th>預定歸還日</th>
+                                    <th>實際歸還日</th>
+                                    <th>處理狀態</th>
+                                    <th>故障回報描述</th>
+                                    <th>維修日期</th>
+                                    <th>維修結果</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -353,7 +365,7 @@ require_once __DIR__ . '/includes/header.php';
                                         <td><?= h($row['Borrow_Date'] ?? '無') ?></td>
                                         <td><?= h($row['Due_Date'] ?? '無') ?></td>
                                         <td><?= h($row['Actual_Return_Date'] ?? '尚未歸還') ?></td>
-                                        <td><?= h($row['Fault_Status'] ?? '無') ?></td>
+                                        <td><?= h($faultStatusLabel[$row['Fault_Status'] ?? ''] ?? ($row['Fault_Status'] ?? '無')) ?></td>
                                         <td>
                                             <?php if ($row['Report_ID'] === null): ?>
                                                 <span class="text-muted">無</span>
@@ -377,7 +389,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 2：目前逾期未歸還設備清單</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 2：目前逾期未歸還設備清單</h2></div>
         <div class="card-body">
             <?php if (empty($overdueRows)): ?>
                 <div class="alert alert-success mb-0">目前沒有逾期未歸還的設備。</div>
@@ -390,11 +402,11 @@ require_once __DIR__ . '/includes/header.php';
                                 <th>設備狀態</th>
                                 <th>類型</th>
                                 <th>會員姓名</th>
-                                <th>Application_ID</th>
-                                <th>Borrow_ID</th>
-                                <th>Borrow_Date</th>
-                                <th>Due_Date</th>
-                                <th>Actual_Return_Date</th>
+                                <th>申請編號</th>
+                                <th>借用紀錄編號</th>
+                                <th>借用日期</th>
+                                <th>預定歸還日</th>
+                                <th>實際歸還日</th>
                                 <th>借用狀態</th>
                                 <th>逾期天數</th>
                             </tr>
@@ -403,7 +415,7 @@ require_once __DIR__ . '/includes/header.php';
                             <?php foreach ($overdueRows as $row): ?>
                                 <tr>
                                     <td><?= h($row['Equipment_Name']) ?></td>
-                                    <td><?= h($row['Available_Status']) ?></td>
+                                    <td><?= h($equipmentStatusLabel[$row['Available_Status']] ?? $row['Available_Status']) ?></td>
                                     <td><?= h($row['Category_Name']) ?></td>
                                     <td><?= h($row['Member_Name']) ?></td>
                                     <td><?= (int)$row['Application_ID'] ?></td>
@@ -423,7 +435,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 3：各類型設備於指定期間內之使用率與故障率</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 3：各類型設備於指定期間內之使用率與故障率</h2></div>
         <div class="card-body">
             <form method="get" class="row g-2 align-items-end mb-3">
                 <input type="hidden" name="equipment_id" value="<?= (int)$selectedEquipmentId ?>">
@@ -485,7 +497,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 4：近一個月內提出，且目前已核准的借用申請數量</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 4：近一個月內提出，且目前已核准的借用申請數量</h2></div>
         <div class="card-body">
             <?php if (empty($approvedMonthlyRows)): ?>
                 <div class="alert alert-info mb-0">近一個月沒有已核准申請。</div>
@@ -494,9 +506,9 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Manager_ID</th>
+                                <th>管理者編號</th>
                                 <th>管理者姓名</th>
-                                <th>Approved_Count</th>
+                                <th>核准件數</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -515,7 +527,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 5：從未被借用過的設備清單</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 5：從未被借用過的設備清單</h2></div>
         <div class="card-body">
             <?php if (empty($neverBorrowedRows)): ?>
                 <div class="alert alert-info mb-0">目前沒有從未被借用過的設備。</div>
@@ -524,11 +536,11 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Equipment_ID</th>
+                                <th>設備編號</th>
                                 <th>設備名稱</th>
                                 <th>設備類型</th>
-                                <th>Location</th>
-                                <th>Available_Status</th>
+                                <th>位置</th>
+                                <th>設備狀態</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -538,7 +550,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($row['Equipment_Name']) ?></td>
                                     <td><?= h($row['Category_Name']) ?></td>
                                     <td><?= h($row['Location']) ?></td>
-                                    <td><?= h($row['Available_Status']) ?></td>
+                                    <td><?= h($equipmentStatusLabel[$row['Available_Status']] ?? $row['Available_Status']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -549,7 +561,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 6：有故障回報但尚未建立維修紀錄的設備異常案件</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 6：有故障回報但尚未建立維修紀錄的設備異常案件</h2></div>
         <div class="card-body">
             <?php if (empty($faultNoMaintenanceRows)): ?>
                 <div class="alert alert-success mb-0">目前沒有尚未建立維修紀錄的故障回報。</div>
@@ -558,13 +570,13 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Report_ID</th>
+                                <th>異常回報編號</th>
                                 <th>回報會員</th>
                                 <th>設備名稱</th>
                                 <th>設備類型</th>
-                                <th>Report_Date</th>
-                                <th>Description</th>
-                                <th>Fault_Status</th>
+                                <th>回報日期</th>
+                                <th>異常描述</th>
+                                <th>處理狀態</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -576,7 +588,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($row['Category_Name']) ?></td>
                                     <td><?= h($row['Report_Date']) ?></td>
                                     <td><?= nl2br(h($row['Description'])) ?></td>
-                                    <td><?= h($row['Fault_Status']) ?></td>
+                                    <td><?= h($faultStatusLabel[$row['Fault_Status']] ?? $row['Fault_Status']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -587,13 +599,13 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-bold">統計區塊 7：各設備類型目前可借用設備數量</div>
+        <div class="card-header fw-bold"><h2 class="h5 mb-0">統計區塊 7：各設備類型目前可借用設備數量</h2></div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-bordered table-hover align-middle mb-0">
                     <thead class="table-dark">
                         <tr>
-                            <th>EquipmentCategory_ID</th>
+                            <th>設備類型編號</th>
                             <th>設備類型名稱</th>
                             <th>目前可借用設備數量</th>
                         </tr>

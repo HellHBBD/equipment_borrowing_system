@@ -87,6 +87,7 @@ $statusLabel = [
     <?php if (empty($equipments)): ?>
         <div class="alert alert-info">目前沒有符合條件的設備。</div>
     <?php else: ?>
+        <h2 class="h4 mb-3">設備清單</h2>
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle">
                 <thead class="table-dark">
