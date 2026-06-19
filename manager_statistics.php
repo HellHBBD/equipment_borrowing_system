@@ -12,6 +12,12 @@ if (!function_exists('h')) {
     }
 }
 
+$borrowStatusLabel = [
+    'Borrowed' => '借用中',
+    'Returned' => '已歸還',
+    'Overdue' => '逾期',
+];
+
 $errors = [];
 $selectedEquipmentId = (int)($_GET['equipment_id'] ?? 0);
 $startDate = trim((string)($_GET['start_date'] ?? date('Y-m-01')));
@@ -389,7 +395,7 @@ require_once __DIR__ . '/includes/header.php';
                                 <th>Borrow_Date</th>
                                 <th>Due_Date</th>
                                 <th>Actual_Return_Date</th>
-                                <th>Record_Status</th>
+                                <th>借用狀態</th>
                                 <th>逾期天數</th>
                             </tr>
                         </thead>
@@ -405,7 +411,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($row['Borrow_Date']) ?></td>
                                     <td><?= h($row['Due_Date']) ?></td>
                                     <td><?= $row['Actual_Return_Date'] === null ? '尚未歸還' : h($row['Actual_Return_Date']) ?></td>
-                                    <td><?= h($row['Record_Status']) ?></td>
+                                    <td><?= h($borrowStatusLabel[$row['Record_Status']] ?? $row['Record_Status']) ?></td>
                                     <td><span class="badge bg-danger"><?= (int)$row['Overdue_Days'] ?> 天</span></td>
                                 </tr>
                             <?php endforeach; ?>

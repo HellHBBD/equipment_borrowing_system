@@ -21,6 +21,11 @@ $returnLabel = [
     'Damaged' => '損壞',
     'Lost' => '遺失',
 ];
+$borrowStatusLabel = [
+    'Borrowed' => '借用中',
+    'Returned' => '已歸還',
+    'Overdue' => '逾期',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $borrowId = (int)($_POST['borrow_id'] ?? 0);
@@ -223,7 +228,7 @@ require_once __DIR__ . '/includes/header.php';
                                 <th>Borrow_Date</th>
                                 <th>Due_Date</th>
                                 <th>Actual_Return_Date</th>
-                                <th>Record_Status</th>
+                                <th>借用狀態</th>
                                 <th>Return_Check_Result</th>
                             </tr>
                         </thead>
@@ -236,7 +241,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($record['Borrow_Date']) ?></td>
                                     <td><?= h($record['Due_Date']) ?></td>
                                     <td><?= $record['Actual_Return_Date'] === null ? '尚未歸還' : h($record['Actual_Return_Date']) ?></td>
-                                    <td><?= h($record['Record_Status']) ?></td>
+                                    <td><?= h($borrowStatusLabel[$record['Record_Status']] ?? $record['Record_Status']) ?></td>
                                     <td><?= $record['Return_Check_Result'] === null ? '尚未檢查' : h($returnLabel[$record['Return_Check_Result']] ?? $record['Return_Check_Result']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
