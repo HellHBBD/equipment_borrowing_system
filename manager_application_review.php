@@ -14,7 +14,8 @@ if (!function_exists('h')) {
 
 $managerId = (int)$_SESSION['user_id'];
 $errors = [];
-$success = '';
+$success = (string)($_SESSION['application_review_success'] ?? '');
+unset($_SESSION['application_review_success']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $applicationId = (int)($_POST['application_id'] ?? 0);
@@ -72,7 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $success = '已駁回申請 #' . $applicationId . '。';
+                $_SESSION['application_review_success'] = '已駁回申請 #' . $applicationId . '。';
+                header('Location: manager_application_review.php');
+                exit;
             } else {
                 $stmtUpdate = $pdo->prepare('
                     UPDATE BorrowApplication
@@ -108,7 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $success = '已核准申請 #' . $applicationId . '，並已建立 BorrowRecord、將設備狀態改為 Borrowed。';
+                $_SESSION['application_review_success'] = '已核准申請 #' . $applicationId . '，並已建立 BorrowRecord、將設備狀態改為 Borrowed。';
+                header('Location: manager_application_review.php');
+                exit;
             }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {

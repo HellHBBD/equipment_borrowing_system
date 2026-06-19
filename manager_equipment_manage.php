@@ -62,6 +62,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = '設備狀態不合法。';
     }
 
+    if ($action === 'update' && $equipmentId > 0 && $availableStatus === 'Available') {
+        $stmtActiveBorrow = $pdo->prepare('
+            SELECT COUNT(*)
+            FROM BorrowApplication ba
+            JOIN BorrowRecord br ON br.Application_ID = ba.Application_ID
+            WHERE ba.Equipment_ID = :equipment_id
+              AND br.Actual_Return_Date IS NULL
+        ');
+        $stmtActiveBorrow->execute([':equipment_id' => $equipmentId]);
+
+        if ((int)$stmtActiveBorrow->fetchColumn() > 0) {
+            $errors[] = '此設備仍有未歸還借用紀錄，不能手動改成 Available。';
+        }
+    }
+
     if (empty($errors)) {
         try {
             if ($action === 'add') {
@@ -84,41 +99,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($equipmentId <= 0) {
                     $errors[] = '找不到要修改的設備。';
                 } else {
-                    $stmtActiveBorrow = $pdo->prepare('
-                        SELECT COUNT(*)
-                        FROM BorrowRecord br
-                        JOIN BorrowApplication ba
-                            ON br.Application_ID = ba.Application_ID
-                        WHERE ba.Equipment_ID = :equipment_id
-                          AND br.Actual_Return_Date IS NULL
+                    $stmt = $pdo->prepare('
+                        UPDATE Equipment
+                        SET EquipmentCategory_ID = :category_id,
+                            Equipment_Name = :equipment_name,
+                            Specification = :specification,
+                            Location = :location,
+                            Borrow_rule = :borrow_rule,
+                            Available_Status = :available_status
+                        WHERE Equipment_ID = :equipment_id
                     ');
-                    $stmtActiveBorrow->execute([':equipment_id' => $equipmentId]);
-                    $hasActiveBorrow = (int)$stmtActiveBorrow->fetchColumn() > 0;
-
-                    if ($hasActiveBorrow && $availableStatus === 'Available') {
-                        $errors[] = '此設備仍有未歸還借用紀錄，不能手動改為 Available。';
-                    } else {
-                        $stmt = $pdo->prepare('
-                            UPDATE Equipment
-                            SET EquipmentCategory_ID = :category_id,
-                                Equipment_Name = :equipment_name,
-                                Specification = :specification,
-                                Location = :location,
-                                Borrow_rule = :borrow_rule,
-                                Available_Status = :available_status
-                            WHERE Equipment_ID = :equipment_id
-                        ');
-                        $stmt->execute([
-                            ':category_id' => $categoryId,
-                            ':equipment_name' => $equipmentName,
-                            ':specification' => $specification,
-                            ':location' => $location,
-                            ':borrow_rule' => $borrowRule,
-                            ':available_status' => $availableStatus,
-                            ':equipment_id' => $equipmentId,
-                        ]);
-                        $success = '修改設備成功。';
-                    }
+                    $stmt->execute([
+                        ':category_id' => $categoryId,
+                        ':equipment_name' => $equipmentName,
+                        ':specification' => $specification,
+                        ':location' => $location,
+                        ':borrow_rule' => $borrowRule,
+                        ':available_status' => $availableStatus,
+                        ':equipment_id' => $equipmentId,
+                    ]);
+                    $success = '修改設備成功。';
                 }
             } else {
                 $errors[] = '不支援的操作。';
@@ -293,7 +293,7 @@ require_once __DIR__ . '/includes/header.php';
                     <table class="table table-bordered table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>ID</th>
+                                <th>Equipment_ID</th>
                                 <th>類型</th>
                                 <th>設備名稱</th>
                                 <th>規格</th>
@@ -314,7 +314,7 @@ require_once __DIR__ . '/includes/header.php';
                                     <td><?= h($equipment['Borrow_rule']) ?></td>
                                     <td>
                                         <span class="badge bg-secondary">
-                                            <?= h($statusLabel[$equipment['Available_Status']] ?? $equipment['Available_Status']) ?>
+                                            <?= h($statusLabel[$equipment['Available_Status']] ?? $equipment['Available_Status']) ?>（<?= h($equipment['Available_Status']) ?>）
                                         </span>
                                     </td>
                                     <td>
