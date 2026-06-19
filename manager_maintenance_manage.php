@@ -74,21 +74,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = '此故障回報已結案，不能再建立維修紀錄。';
                 $pdo->rollBack();
             } else {
-                $stmtActiveBorrow = $pdo->prepare('
-                    SELECT COUNT(*)
-                    FROM BorrowRecord br
-                    JOIN BorrowApplication ba
-                        ON br.Application_ID = ba.Application_ID
-                    WHERE ba.Equipment_ID = :equipment_id
-                      AND br.Actual_Return_Date IS NULL
-                ');
-                $stmtActiveBorrow->execute([':equipment_id' => (int)$report['Equipment_ID']]);
-                $hasActiveBorrow = (int)$stmtActiveBorrow->fetchColumn() > 0;
+                if ($equipmentStatus === 'Available') {
+                    $stmtActiveBorrow = $pdo->prepare('
+                        SELECT COUNT(*)
+                        FROM BorrowApplication ba
+                        JOIN BorrowRecord br ON br.Application_ID = ba.Application_ID
+                        WHERE ba.Equipment_ID = :equipment_id
+                          AND br.Actual_Return_Date IS NULL
+                    ');
+                    $stmtActiveBorrow->execute([':equipment_id' => (int)$report['Equipment_ID']]);
 
-                if ($hasActiveBorrow && $equipmentStatus === 'Available') {
-                    $errors[] = '此設備仍有未歸還借用紀錄，不能直接更新為 Available。';
-                    $pdo->rollBack();
-                } else {
+                    if ((int)$stmtActiveBorrow->fetchColumn() > 0) {
+                        $errors[] = '此設備仍有未歸還借用紀錄，不能將設備狀態更新為 Available。';
+                        $pdo->rollBack();
+                    }
+                }
+
+                if (empty($errors)) {
                     $stmtInsert = $pdo->prepare('
                         INSERT INTO MaintenanceRecord
                             (Equipment_ID, Manager_ID, Report_ID, Maintenance_Date, Consumables, Result)
@@ -159,6 +161,21 @@ $stmtOpenReports = $pdo->query("
 ");
 $openReports = $stmtOpenReports->fetchAll(PDO::FETCH_ASSOC);
 
+$stmtAllFaultReports = $pdo->query("
+    SELECT fr.Report_ID,
+           fr.Report_Date,
+           fr.Description,
+           fr.Fault_Status,
+           u.Name AS Member_Name,
+           e.Equipment_Name
+    FROM FaultReport fr
+    JOIN Member m ON fr.Member_ID = m.Member_ID
+    JOIN `User` u ON m.Member_ID = u.User_ID
+    JOIN Equipment e ON fr.Equipment_ID = e.Equipment_ID
+    ORDER BY fr.Report_ID ASC
+");
+$allFaultReports = $stmtAllFaultReports->fetchAll(PDO::FETCH_ASSOC);
+
 $stmtMaintenance = $pdo->query("
     SELECT mr.Maintenance_ID,
            mr.Report_ID,
@@ -174,7 +191,6 @@ $stmtMaintenance = $pdo->query("
     JOIN `User` u ON mg.Manager_ID = u.User_ID
     LEFT JOIN FaultReport fr ON mr.Report_ID = fr.Report_ID
     ORDER BY mr.Maintenance_Date DESC, mr.Maintenance_ID DESC
-    LIMIT 30
 ");
 $maintenanceRecords = $stmtMaintenance->fetchAll(PDO::FETCH_ASSOC);
 
@@ -197,6 +213,42 @@ require_once __DIR__ . '/includes/header.php';
             </ul>
         </div>
     <?php endif; ?>
+
+    <div class="card mb-4">
+        <div class="card-header fw-bold">所有 FaultReport</div>
+        <div class="card-body">
+            <?php if (empty($allFaultReports)): ?>
+                <div class="alert alert-info mb-0">目前沒有故障回報。</div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Report_ID</th>
+                                <th>回報會員</th>
+                                <th>設備名稱</th>
+                                <th>Report_Date</th>
+                                <th>Description</th>
+                                <th>Fault_Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($allFaultReports as $report): ?>
+                                <tr>
+                                    <td><?= (int)$report['Report_ID'] ?></td>
+                                    <td><?= h($report['Member_Name']) ?></td>
+                                    <td><?= h($report['Equipment_Name']) ?></td>
+                                    <td><?= h($report['Report_Date']) ?></td>
+                                    <td><?= nl2br(h($report['Description'])) ?></td>
+                                    <td><?= h($report['Fault_Status']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
 
     <div class="card mb-4">
         <div class="card-header fw-bold">Open / Processing 故障回報</div>
@@ -293,7 +345,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="card">
-        <div class="card-header fw-bold">最近維修紀錄</div>
+        <div class="card-header fw-bold">所有 MaintenanceRecord</div>
         <div class="card-body">
             <?php if (empty($maintenanceRecords)): ?>
                 <div class="alert alert-info mb-0">目前沒有維修紀錄。</div>
@@ -304,11 +356,11 @@ require_once __DIR__ . '/includes/header.php';
                             <tr>
                                 <th>Maintenance_ID</th>
                                 <th>Report_ID</th>
-                                <th>設備</th>
-                                <th>管理者</th>
-                                <th>維修日期</th>
-                                <th>耗材</th>
-                                <th>結果</th>
+                                <th>設備名稱</th>
+                                <th>管理者姓名</th>
+                                <th>Maintenance_Date</th>
+                                <th>Consumables</th>
+                                <th>Result</th>
                                 <th>故障狀態</th>
                             </tr>
                         </thead>
@@ -316,11 +368,11 @@ require_once __DIR__ . '/includes/header.php';
                             <?php foreach ($maintenanceRecords as $record): ?>
                                 <tr>
                                     <td><?= (int)$record['Maintenance_ID'] ?></td>
-                                    <td><?= $record['Report_ID'] === null ? '—' : (int)$record['Report_ID'] ?></td>
+                                    <td><?= $record['Report_ID'] === null ? '無' : (int)$record['Report_ID'] ?></td>
                                     <td><?= h($record['Equipment_Name']) ?></td>
                                     <td><?= h($record['Manager_Name']) ?></td>
                                     <td><?= h($record['Maintenance_Date']) ?></td>
-                                    <td><?= $record['Consumables'] === null || $record['Consumables'] === '' ? '—' : h($record['Consumables']) ?></td>
+                                    <td><?= $record['Consumables'] === null || $record['Consumables'] === '' ? '無' : h($record['Consumables']) ?></td>
                                     <td><?= nl2br(h($record['Result'])) ?></td>
                                     <td><?= h($record['Fault_Status'] ?? '—') ?></td>
                                 </tr>

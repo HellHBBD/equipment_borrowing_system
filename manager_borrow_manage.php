@@ -13,7 +13,8 @@ if (!function_exists('h')) {
 }
 
 $errors = [];
-$success = '';
+$success = (string)($_SESSION['borrow_manage_success'] ?? '');
+unset($_SESSION['borrow_manage_success']);
 $allowedReturnResults = ['Normal', 'Damaged', 'Lost'];
 $returnLabel = [
     'Normal' => '正常',
@@ -92,7 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
-                $success = '已完成 Borrow_ID #' . $borrowId . ' 歸還；設備狀態已更新為 ' . $equipmentStatus . '。';
+                $_SESSION['borrow_manage_success'] = '已完成 Borrow_ID #' . $borrowId . ' 歸還；設備狀態已更新為 ' . $equipmentStatus . '。';
+                header('Location: manager_borrow_manage.php');
+                exit;
             }
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -158,6 +161,27 @@ $stmtReturned = $pdo->query("
 ");
 $returnedRecords = $stmtReturned->fetchAll(PDO::FETCH_ASSOC);
 
+$stmtAllRecords = $pdo->query("
+    SELECT br.Borrow_ID,
+           br.Record_Status,
+           br.Return_Check_Result,
+           br.Actual_Return_Date,
+           ba.Application_ID,
+           ba.Borrow_Date,
+           ba.Due_Date,
+           u.Name AS Member_Name,
+           e.Equipment_Name,
+           ec.Category_Name
+    FROM BorrowRecord br
+    JOIN BorrowApplication ba ON br.Application_ID = ba.Application_ID
+    JOIN Member m ON ba.Member_ID = m.Member_ID
+    JOIN `User` u ON m.Member_ID = u.User_ID
+    JOIN Equipment e ON ba.Equipment_ID = e.Equipment_ID
+    JOIN EquipmentCategory ec ON e.EquipmentCategory_ID = ec.EquipmentCategory_ID
+    ORDER BY br.Borrow_ID ASC
+");
+$allRecords = $stmtAllRecords->fetchAll(PDO::FETCH_ASSOC);
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -181,6 +205,46 @@ require_once __DIR__ . '/includes/header.php';
     <div class="alert alert-info">
         逾期判斷條件：<code>ba.Due_Date &lt; CURDATE() AND br.Actual_Return_Date IS NULL</code>。
         本頁不一定修改 Record_Status 為 Overdue，但會在畫面上即時顯示逾期。
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-bold">所有 BorrowRecord</div>
+        <div class="card-body">
+            <?php if (empty($allRecords)): ?>
+                <div class="alert alert-info mb-0">目前沒有借用紀錄。</div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Borrow_ID</th>
+                                <th>會員姓名</th>
+                                <th>設備名稱</th>
+                                <th>Borrow_Date</th>
+                                <th>Due_Date</th>
+                                <th>Actual_Return_Date</th>
+                                <th>Record_Status</th>
+                                <th>Return_Check_Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($allRecords as $record): ?>
+                                <tr>
+                                    <td><?= (int)$record['Borrow_ID'] ?></td>
+                                    <td><?= h($record['Member_Name']) ?></td>
+                                    <td><?= h($record['Equipment_Name']) ?></td>
+                                    <td><?= h($record['Borrow_Date']) ?></td>
+                                    <td><?= h($record['Due_Date']) ?></td>
+                                    <td><?= $record['Actual_Return_Date'] === null ? '尚未歸還' : h($record['Actual_Return_Date']) ?></td>
+                                    <td><?= h($record['Record_Status']) ?></td>
+                                    <td><?= $record['Return_Check_Result'] === null ? '尚未檢查' : h($returnLabel[$record['Return_Check_Result']] ?? $record['Return_Check_Result']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 
     <div class="card mb-4">
